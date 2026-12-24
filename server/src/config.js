@@ -6,14 +6,17 @@ const emptyToUndefined = (v) => (v === '' ? undefined : v);
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  // Vercel containers receive traffic on port 80 unless PORT is set in the project.
+  PORT: z.coerce.number().int().min(1).max(65535).default(process.env.VERCEL ? 80 : 3001),
   JWT_SECRET: z.string({ required_error: 'JWT_SECRET is required' }).min(32, 'JWT_SECRET must be at least 32 characters'),
-  DB_PATH: z.string().default('./data/weathermind.db'),
+  // Only /tmp is writable on Vercel, and it is wiped whenever the instance is recycled.
+  DB_PATH: z.string().default(process.env.VERCEL ? '/tmp/weathermind.db' : './data/weathermind.db'),
   CLIENT_ORIGIN: z.string().url().default('http://localhost:5173'),
   ANTHROPIC_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
   ANTHROPIC_MODEL: z.string().default('claude-sonnet-5-6'),
   CLIMATE_MODEL: z.string().default('EC_Earth3P_HR'),
-  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+  // Vercel always fronts the app with one proxy hop; elsewhere assume direct traffic.
+  TRUST_PROXY: z.coerce.number().int().min(0).default(process.env.VERCEL ? 1 : 0),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
