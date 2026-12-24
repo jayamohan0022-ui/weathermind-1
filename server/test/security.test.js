@@ -24,6 +24,8 @@ test('csrf guard blocks missing header and foreign origins, allows safe methods'
   assert.ok(run({})  instanceof HttpError);
   assert.ok(run({ 'x-requested-with': 'weathermind', origin: 'https://evil.example' }) instanceof HttpError);
   assert.equal(run({ 'x-requested-with': 'weathermind', origin: 'http://localhost:5173' }), undefined);
+  assert.equal(run({ 'x-requested-with': 'weathermind', origin: 'https://app.example', host: 'app.example' }), undefined);
+  assert.ok(run({ 'x-requested-with': 'weathermind', origin: 'https://evil.example', host: 'app.example' }) instanceof HttpError);
   assert.equal(run({ 'x-requested-with': 'weathermind' }), undefined);
   let err = 'unset';
   csrfGuard('x')({ method: 'GET', get: () => undefined }, {}, (e) => { err = e; });
